@@ -1582,4 +1582,5 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] Reject NaN, infinite, negative and fractional lease clock/duration inputs before generating MemoryStore records.
 - [x] Treat a corrupt infinite expiry as malformed rather than allowing it to block another server forever; renewals still fail closed for malformed records.
 - [x] Add deterministic regression cases for infinite expiry, NaN clock input and invalid lease durations.
+- [x] GitHub Actions run #883 passed pinned Rojo verification, full place build and Studio-ready artifact upload for malformed lease metadata hardening.
 - [ ] Execute `IslandLeaseDataTests.server.lua` in Roblox Studio.
