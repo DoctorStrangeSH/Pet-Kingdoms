@@ -1584,3 +1584,12 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] Add deterministic regression cases for infinite expiry, NaN clock input and invalid lease durations.
 - [x] GitHub Actions run #883 passed pinned Rojo verification, full place build and Studio-ready artifact upload for malformed lease metadata hardening.
 - [ ] Execute `IslandLeaseDataTests.server.lua` in Roblox Studio.
+
+
+### Stage 1 — DataStore crash/acknowledgement recovery (2026-11-30)
+
+- [x] Extract the exact profile `UpdateAsync` write transform into `IslandStoreConcurrencyData.applySaveSnapshot` and use it from production `IslandStore.save`.
+- [x] Add a Studio-only crash-recovery simulation for failure before commit, commit followed by lost acknowledgement, retry after commit, a newer durable revision, and an old server returning after generation takeover.
+- [x] Assert the resource wallet and building idempotency receipt remain part of the same durable profile snapshot after an ambiguous acknowledgement.
+- [ ] Execute `IslandStoreCrashRecoveryTests.server.lua` and `IslandStoreConcurrencyDataTests.server.lua` in Roblox Studio.
+- [ ] Run a live DataStore test with a controlled lost-ack scenario; the pure helper simulation does not establish Roblox DataStore service behavior or real server termination semantics.
