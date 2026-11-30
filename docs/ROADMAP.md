@@ -1583,7 +1583,8 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] Treat a corrupt infinite expiry as malformed rather than allowing it to block another server forever; renewals still fail closed for malformed records.
 - [x] Add deterministic regression cases for infinite expiry, NaN clock input and invalid lease durations.
 - [x] GitHub Actions run #883 passed pinned Rojo verification, full place build and Studio-ready artifact upload for malformed lease metadata hardening.
-- [ ] Execute `IslandLeaseDataTests.server.lua` in Roblox Studio.
+- [x] Follow-up: reject non-finite persisted `expiresAt` values during both acquire and renew; add NaN-expiry regression cases (commit `646f295` + `6096b2a`).
+- [ ] Re-run CI for the follow-up commits and execute `IslandLeaseDataTests.server.lua` in Roblox Studio.
 
 
 ### Stage 1 — DataStore crash/acknowledgement recovery (2026-11-30)
