@@ -1603,3 +1603,31 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] Align the crash-recovery fixture action with the persisted journal schema (`place`).
 - [ ] Execute `IslandBuildingJournalDataTests.server.lua` and `IslandStoreCrashRecoveryTests.server.lua` in Roblox Studio.
 - [ ] Verify the actual RemoteFunction request path returns the persisted receipt after a real player reconnect, with no second resource charge or world model.
+
+
+## Pet Kingdoms 1.0 — release scope and exit gates (2026-11-30)
+
+The 1.0 target is a complete, stable and enjoyable first release, not an endlessly polished or feature-complete forever project. New non-blocking ideas go to 1.1+. Do not create additional sub-stages for cosmetic refinements unless a real acceptance test fails.
+
+### Release gates (close in this order)
+
+1. **Stability and save integrity** — run the existing Studio test suite as a grouped acceptance pass; verify profile load/save/rejoin, building placement/move/upgrade/demolition receipts, resource wallet consistency, and one real two-server lease handoff. Fix only reproducible release-blocking defects.
+2. **Core island gameplay** — verify the complete player loop: enter island, collect resources, build and upgrade, expand the island, interact with pets, complete quests, leave and return with progress intact. No missing critical UI states or softlocks.
+3. **Content and progression** — ensure the launch island has a clear progression path, a useful starter pet/building set, tutorial/onboarding and a finite first-session goal. Advanced dungeons, large content expansions and extra systems that are not required for this loop are post-1.0 unless already complete and stable.
+4. **Cross-device release acceptance** — one grouped pass on desktop and representative mobile/tablet aspect ratios; verify safe areas, input, menus, construction camera, readable UI, performance and no blockers.
+5. **Release candidate** — clean main branch, pinned reproducible build, no known critical/high-severity defects, tested save/rejoin, basic moderation/exploit safeguards, store page assets/description and publish checklist. Freeze feature scope during this pass.
+
+### Scope control
+
+- A task is release-blocking only if it causes data loss/duplication, exploitability, progression softlock, crash, broken core loop, inaccessible essential UI, or severe performance/input failure.
+- Cosmetic polish, optional content, extra building/pet variants, advanced social features and monetization expansion are backlog items for 1.1+ unless specifically required for the first-session loop.
+- Prefer one combined acceptance run over many repetitive micro-tests. A passing CI build proves project compilation only; it does not replace Roblox Studio or live-service acceptance.
+- Current active focus remains closing the stacked construction/UI and save-integrity PR chain (#38–#40); do not open a new feature track until that chain has passed its grouped acceptance gate.
+
+### Current construction-operation replay coverage
+
+- [x] Placement receipt replay after detached profile reload; verify no extra resource charge and no second building record.
+- [x] Upgrade receipt replay contract.
+- [x] Demolition receipt replay contract.
+- [x] Move receipt replay after detached journal reload, including original destination/rotation and changed-destination conflict.
+- [ ] Execute the grouped building journal/crash-recovery Studio tests and verify the actual RemoteFunction retry path after a real reconnect.
