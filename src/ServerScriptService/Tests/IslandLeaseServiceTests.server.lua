@@ -1,8 +1,14 @@
 --!strict
 -- Studio integration smoke test. Run only in a dedicated test universe with
--- MemoryStore API access enabled. Uses a unique synthetic user key.
+-- MemoryStore API access enabled and an explicit Workspace opt-in.
+-- Uses a unique synthetic user key; ordinary Studio sessions skip this test.
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 if not RunService:IsStudio() then
+	return
+end
+if Workspace:GetAttribute("RunPetKingdomsLeaseIntegrationTests") ~= true then
+	print("[PetKingdoms Test] SKIP: set Workspace.RunPetKingdomsLeaseIntegrationTests = true in a dedicated test universe to run MemoryStore lease integration checks.")
 	return
 end
 
