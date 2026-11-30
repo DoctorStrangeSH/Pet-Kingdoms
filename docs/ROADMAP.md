@@ -1631,3 +1631,9 @@ The 1.0 target is a complete, stable and enjoyable first release, not an endless
 - [x] Demolition receipt replay contract, including detached receipt reload.
 - [x] Move receipt replay after detached journal reload, including original destination/rotation and changed-destination conflict.
 - [ ] Execute the grouped building journal/crash-recovery Studio tests and verify the actual RemoteFunction retry path after a real reconnect.
+
+
+### Release-blocking correction — move transaction result code (2026-11-30)
+
+- [x] Correct `IslandBuildingService` to return `BUILDING_MOVED` for a successful move transaction and `BUILDING_PLACED` only for a new placement. Both operations already share the same persisted receipt path; the response code now accurately reflects the requested operation.
+- [ ] Verify the move result code through the Roblox Studio RemoteFunction flow as part of the grouped construction acceptance pass.
