@@ -186,25 +186,15 @@ function IslandStore.save(profile: any): (boolean, string)
 		snapshotDurable = false
 		return store:UpdateAsync(key, function(current)
 			snapshotDurable = false
-			if type(current) ~= "table" then return current end
-			-- Fencing check is atomic with the profile write. A stale server's
-			-- generation can never overwrite a newer claimed generation.
-			local disposition = IslandStoreConcurrencyData.classifySave(
-				current.sessionGeneration,
-				current.revision,
-				snapshot.sessionGeneration,
-				snapshot.revision
+			-- Keep the exact UpdateAsync transform in a pure helper so Studio can
+			-- simulate both a commit with a lost acknowledgement and a retry that
+			-- observes the already-durable revision.
+			local nextProfile, disposition = IslandStoreConcurrencyData.applySaveSnapshot(
+				current,
+				snapshot
 			)
-			if disposition == "ALREADY_DURABLE" then
-				-- An earlier retry may have committed this snapshot but lost its
-				-- acknowledgement. A newer revision from the same generation also
-				-- proves this revision was durably superseded.
-				snapshotDurable = true
-				return current
-			end
-			if disposition ~= "WRITE" then return current end
-			snapshotDurable = true
-			return snapshot
+			snapshotDurable = disposition == "WRITE" or disposition == "ALREADY_DURABLE"
+			return nextProfile
 		end)
 	end)
 	if not ok then return false, "DATASTORE_UNAVAILABLE" end
