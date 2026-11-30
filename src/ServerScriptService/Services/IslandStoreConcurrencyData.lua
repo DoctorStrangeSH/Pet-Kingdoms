@@ -56,4 +56,20 @@ function IslandStoreConcurrencyData.classifySave(
 	return "WRITE"
 end
 
+function IslandStoreConcurrencyData.applySaveSnapshot(current: any, snapshot: any): (any, string)
+	if type(current) ~= "table" or type(snapshot) ~= "table" then
+		return current, "INVALID_METADATA"
+	end
+	local disposition = IslandStoreConcurrencyData.classifySave(
+		current.sessionGeneration,
+		current.revision,
+		snapshot.sessionGeneration,
+		snapshot.revision
+	)
+	if disposition == "WRITE" then
+		return snapshot, disposition
+	end
+	return current, disposition
+end
+
 return IslandStoreConcurrencyData
