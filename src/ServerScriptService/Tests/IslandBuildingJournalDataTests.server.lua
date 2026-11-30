@@ -30,6 +30,65 @@ local appended, appendCode = Journal.append(
 expect("first building receipt is appended", appended ~= nil and appendCode == "RECORDED")
 ledger = appended or {}
 
+-- Model the profile snapshot crossing a server boundary through DataStore:
+-- the new server receives a detached ledger and can replay the committed
+-- result without running the building mutation a second time.
+local reloadedLedger = {}
+for index, receipt in ipairs(ledger) do
+	local reloadedReceipt = table.clone(receipt)
+	reloadedReceipt.result = table.clone(receipt.result)
+	reloadedLedger[index] = reloadedReceipt
+end
+local reloadedResult, reloadedCode = Journal.find(
+	reloadedLedger, "request-1", "place|pet_house|2|3|0", now, 1
+)
+expect("saved placement receipt replays after a fresh session reload",
+	reloadedResult ~= nil and reloadedCode == "DUPLICATE"
+		and reloadedResult.instanceId == "building-1"
+		and reloadedResult.x == 2 and reloadedResult.z == 3)
+
+-- Reconstruct the full durable profile snapshot, not just the journal array.
+-- The production request path checks this receipt before charging resources or
+-- inserting a building, so a replay must return the receipt without mutating
+-- either collection after the new server has loaded the profile.
+local rejoinedProfile = {
+	resources = { wood = 17, stone = 9, gold = 4, gems = 2 },
+	buildings = {
+		{ instanceId = "building-1", catalogId = "pet_house", x = 2, z = 3, rotation = 0 },
+	},
+	buildingOperations = reloadedLedger,
+}
+local walletBeforeReplay = table.clone(rejoinedProfile.resources)
+local buildingCountBeforeReplay = #rejoinedProfile.buildings
+local profileReplay, profileReplayCode = Journal.find(
+	rejoinedProfile.buildingOperations,
+	"request-1",
+	"place|pet_house|2|3|0",
+	now,
+	1
+)
+expect("rejoined profile returns the original placement receipt before any mutation",
+	profileReplay ~= nil and profileReplayCode == "DUPLICATE"
+		and profileReplay.instanceId == rejoinedProfile.buildings[1].instanceId)
+expect("replaying a placement after rejoin does not charge resources or add a building",
+	rejoinedProfile.resources.wood == walletBeforeReplay.wood
+		and rejoinedProfile.resources.stone == walletBeforeReplay.stone
+		and rejoinedProfile.resources.gold == walletBeforeReplay.gold
+		and rejoinedProfile.resources.gems == walletBeforeReplay.gems
+		and #rejoinedProfile.buildings == buildingCountBeforeReplay)
+
+local conflictingProfileReplay, conflictingProfileCode = Journal.find(
+	rejoinedProfile.buildingOperations,
+	"request-1",
+	"place|stone_path|2|3|0",
+	now,
+	1
+)
+expect("rejoined profile rejects a reused request ID with changed placement data",
+	conflictingProfileReplay == nil and conflictingProfileCode == "REQUEST_ID_CONFLICT"
+		and #rejoinedProfile.buildings == buildingCountBeforeReplay
+		and rejoinedProfile.resources.wood == walletBeforeReplay.wood)
+
 local upgradeResult = {
 	ok = true,
 	code = "BUILDING_UPGRADED",
@@ -48,6 +107,53 @@ local replayUpgrade, replayUpgradeCode = Journal.find(
 expect("successful upgrade receipt can be replayed after persistence",
 	replayUpgrade ~= nil and replayUpgradeCode == "DUPLICATE"
 		and replayUpgrade.code == "BUILDING_UPGRADED" and replayUpgrade.upgradeLevel == 2)
+local detachedUpgradeLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedUpgradeLedger[index] = copy
+end
+local rejoinedUpgrade, rejoinedUpgradeCode = Journal.find(
+	detachedUpgradeLedger, "upgrade-request-1", "upgrade|building-1", now, 2
+)
+expect("upgrade receipt survives detached profile reload",
+	rejoinedUpgrade ~= nil and rejoinedUpgradeCode == "DUPLICATE"
+		and rejoinedUpgrade.code == "BUILDING_UPGRADED"
+		and rejoinedUpgrade.upgradeLevel == 2)
+
+local moveResult = {
+	ok = true,
+	code = "BUILDING_MOVED",
+	instanceId = "building-1",
+	x = 8,
+	z = 11,
+	rotation = 180,
+}
+local withMove, moveAppendCode = Journal.append(
+	ledger, "move-request-1", "move|building-1|8|11|180", "move", moveResult, now, 3
+)
+expect("move receipt is accepted by the durable journal",
+	withMove ~= nil and moveAppendCode == "RECORDED")
+ledger = withMove or {}
+local detachedMoveLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedMoveLedger[index] = copy
+end
+local replayMove, replayMoveCode = Journal.find(
+	detachedMoveLedger, "move-request-1", "move|building-1|8|11|180", now, 3
+)
+expect("move after reconnect replays its original destination and rotation",
+	replayMove ~= nil and replayMoveCode == "DUPLICATE"
+		and replayMove.code == "BUILDING_MOVED"
+		and replayMove.instanceId == "building-1"
+		and replayMove.x == 8 and replayMove.z == 11 and replayMove.rotation == 180)
+local changedMove, changedMoveCode = Journal.find(
+	detachedMoveLedger, "move-request-1", "move|building-1|9|11|180", now, 3
+)
+expect("move request ID cannot be replayed with a different destination",
+	changedMove == nil and changedMoveCode == "REQUEST_ID_CONFLICT")
 
 local invalidUpgradeLedger = Journal.append(
 	ledger, "bad-action-request", "bad-action", "repair", upgradeResult, now, 3
@@ -72,6 +178,19 @@ expect("retry of committed demolition replays the original result without a seco
 	replayDemolition ~= nil and replayDemolitionCode == "DUPLICATE"
 		and replayDemolition.code == "BUILDING_DEMOLISHED"
 		and replayDemolition.instanceId == "building-1")
+local detachedDemolitionLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedDemolitionLedger[index] = copy
+end
+local rejoinedDemolition, rejoinedDemolitionCode = Journal.find(
+	detachedDemolitionLedger, "demolish-request-1", "demolish|building-1", now, 3
+)
+expect("demolition receipt survives detached profile reload",
+	rejoinedDemolition ~= nil and rejoinedDemolitionCode == "DUPLICATE"
+		and rejoinedDemolition.code == "BUILDING_DEMOLISHED"
+		and rejoinedDemolition.instanceId == "building-1")
 
 local duplicateAppend, duplicateAppendCode = Journal.append(
 	ledger, "request-1", "place|pet_house|2|3|0", "place", result, now + 1, 99

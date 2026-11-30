@@ -424,7 +424,7 @@ local function handleRequest(player: Player, request: any): any
 
 	local result = {
 		ok = true,
-		code = "BUILDING_PLACED",
+		code = if isMoving then "BUILDING_MOVED" else "BUILDING_PLACED",
 		instanceId = record.instanceId,
 		catalogId = record.catalogId,
 		x = record.x,
