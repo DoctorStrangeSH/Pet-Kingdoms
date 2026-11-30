@@ -107,6 +107,19 @@ local replayUpgrade, replayUpgradeCode = Journal.find(
 expect("successful upgrade receipt can be replayed after persistence",
 	replayUpgrade ~= nil and replayUpgradeCode == "DUPLICATE"
 		and replayUpgrade.code == "BUILDING_UPGRADED" and replayUpgrade.upgradeLevel == 2)
+local detachedUpgradeLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedUpgradeLedger[index] = copy
+end
+local rejoinedUpgrade, rejoinedUpgradeCode = Journal.find(
+	detachedUpgradeLedger, "upgrade-request-1", "upgrade|building-1", now, 2
+)
+expect("upgrade receipt survives detached profile reload",
+	rejoinedUpgrade ~= nil and rejoinedUpgradeCode == "DUPLICATE"
+		and rejoinedUpgrade.code == "BUILDING_UPGRADED"
+		and rejoinedUpgrade.upgradeLevel == 2)
 
 local moveResult = {
 	ok = true,
@@ -165,6 +178,19 @@ expect("retry of committed demolition replays the original result without a seco
 	replayDemolition ~= nil and replayDemolitionCode == "DUPLICATE"
 		and replayDemolition.code == "BUILDING_DEMOLISHED"
 		and replayDemolition.instanceId == "building-1")
+local detachedDemolitionLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedDemolitionLedger[index] = copy
+end
+local rejoinedDemolition, rejoinedDemolitionCode = Journal.find(
+	detachedDemolitionLedger, "demolish-request-1", "demolish|building-1", now, 3
+)
+expect("demolition receipt survives detached profile reload",
+	rejoinedDemolition ~= nil and rejoinedDemolitionCode == "DUPLICATE"
+		and rejoinedDemolition.code == "BUILDING_DEMOLISHED"
+		and rejoinedDemolition.instanceId == "building-1")
 
 local duplicateAppend, duplicateAppendCode = Journal.append(
 	ledger, "request-1", "place|pet_house|2|3|0", "place", result, now + 1, 99
