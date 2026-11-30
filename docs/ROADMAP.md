@@ -1637,3 +1637,10 @@ The 1.0 target is a complete, stable and enjoyable first release, not an endless
 
 - [x] Correct `IslandBuildingService` to return `BUILDING_MOVED` for a successful move transaction and `BUILDING_PLACED` only for a new placement. Both operations already share the same persisted receipt path; the response code now accurately reflects the requested operation.
 - [ ] Verify the move result code through the Roblox Studio RemoteFunction flow as part of the grouped construction acceptance pass.
+
+
+### Studio test safety — MemoryStore opt-in (2026-11-30)
+
+- [x] Gate the real MemoryStore lease integration test behind `Workspace.RunPetKingdomsLeaseIntegrationTests`; ordinary Studio sessions skip it.
+- [x] Document the dedicated test-universe setup and explicit opt-in alongside the existing DataStore integration instructions.
+- [ ] Execute the MemoryStore integration scenario only in the dedicated test universe with Studio API access enabled.
