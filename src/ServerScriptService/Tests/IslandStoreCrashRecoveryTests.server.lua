@@ -26,7 +26,7 @@ local function makeProfile(revision: number, wood: number)
 			{
 				requestId = "request-crash-test",
 				fingerprint = "place|pet_house|4|7|90",
-				action = "PLACE",
+				action = "place",
 				result = { instanceId = "house-crash-test", x = 4, z = 7, rotation = 90 },
 			},
 		},
