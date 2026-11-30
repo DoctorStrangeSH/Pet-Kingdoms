@@ -91,6 +91,22 @@ local infiniteExpiryRenew, infiniteExpiryRenewCode = Lease.renew({
 expect("infinite expiry is rejected during renewal",
 	infiniteExpiryRenew == nil and infiniteExpiryRenewCode == "LEASE_LOST")
 
+local nanExpiryAcquire, nanExpiryAcquireCode = Lease.acquire({
+	token = "corrupt-server",
+	expiresAt = 0 / 0,
+	released = false,
+}, "server-B", now, ttl)
+expect("corrupt NaN expiry cannot block another server",
+	nanExpiryAcquire ~= nil and nanExpiryAcquireCode == "ACQUIRED")
+
+local nanExpiryRenew, nanExpiryRenewCode = Lease.renew({
+	token = "server-A",
+	expiresAt = 0 / 0,
+	released = false,
+}, "server-A", now, ttl)
+expect("NaN expiry is rejected during renewal",
+	nanExpiryRenew == nil and nanExpiryRenewCode == "LEASE_LOST")
+
 local nanAcquire, nanAcquireCode = Lease.acquire(nil, "server-A", 0 / 0, ttl)
 expect("NaN clock input is rejected", nanAcquire == nil
 	and nanAcquireCode == "INVALID_LEASE_REQUEST")
