@@ -108,6 +108,40 @@ expect("successful upgrade receipt can be replayed after persistence",
 	replayUpgrade ~= nil and replayUpgradeCode == "DUPLICATE"
 		and replayUpgrade.code == "BUILDING_UPGRADED" and replayUpgrade.upgradeLevel == 2)
 
+local moveResult = {
+	ok = true,
+	code = "BUILDING_MOVED",
+	instanceId = "building-1",
+	x = 8,
+	z = 11,
+	rotation = 180,
+}
+local withMove, moveAppendCode = Journal.append(
+	ledger, "move-request-1", "move|building-1|8|11|180", "move", moveResult, now, 3
+)
+expect("move receipt is accepted by the durable journal",
+	withMove ~= nil and moveAppendCode == "RECORDED")
+ledger = withMove or {}
+local detachedMoveLedger = {}
+for index, receipt in ipairs(ledger) do
+	local copy = table.clone(receipt)
+	copy.result = table.clone(receipt.result)
+	detachedMoveLedger[index] = copy
+end
+local replayMove, replayMoveCode = Journal.find(
+	detachedMoveLedger, "move-request-1", "move|building-1|8|11|180", now, 3
+)
+expect("move after reconnect replays its original destination and rotation",
+	replayMove ~= nil and replayMoveCode == "DUPLICATE"
+		and replayMove.code == "BUILDING_MOVED"
+		and replayMove.instanceId == "building-1"
+		and replayMove.x == 8 and replayMove.z == 11 and replayMove.rotation == 180)
+local changedMove, changedMoveCode = Journal.find(
+	detachedMoveLedger, "move-request-1", "move|building-1|9|11|180", now, 3
+)
+expect("move request ID cannot be replayed with a different destination",
+	changedMove == nil and changedMoveCode == "REQUEST_ID_CONFLICT")
+
 local invalidUpgradeLedger = Journal.append(
 	ledger, "bad-action-request", "bad-action", "repair", upgradeResult, now, 3
 )
