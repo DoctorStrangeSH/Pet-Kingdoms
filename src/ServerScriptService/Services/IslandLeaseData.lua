@@ -28,7 +28,7 @@ function IslandLeaseData.acquire(current: any, token: string, now: number, ttlSe
 	if type(current) == "table"
 		and current.token ~= token
 		and current.released ~= true
-		and type(current.expiresAt) == "number"
+		and isFiniteNumber(current.expiresAt)
 		and current.expiresAt > now
 	then
 		return nil, "LEASE_HELD_BY_ANOTHER_SERVER"
@@ -48,7 +48,7 @@ function IslandLeaseData.renew(current: any, token: string, now: number, ttlSeco
 
 	if type(current) ~= "table" or current.token ~= token
 		or current.released == true
-		or type(current.expiresAt) ~= "number"
+		or not isFiniteNumber(current.expiresAt)
 		or current.expiresAt <= now
 	then
 		return nil, "LEASE_LOST"
