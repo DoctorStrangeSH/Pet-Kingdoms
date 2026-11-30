@@ -24,7 +24,19 @@ Only run it in a separate Roblox test universe/place that contains no production
 
 Do not enable this flag in the production universe or in a local copy connected to production DataStores. The integration test intentionally uses a randomly generated synthetic user key and removes that key after the scenario, including when an assertion fails. It must never target a real player's profile.
 
-## 3. Manual player journey
+## 3. MemoryStore lease integration — dedicated test universe only
+
+The `IslandLeaseServiceTests.server.lua` scenario exercises real MemoryStore acquire, contention, renewal, stale-token rejection, release and reacquire. It is now skipped by default during ordinary Studio sessions.
+
+Only run it in the same dedicated test universe/place after enabling **Game Settings → Security → Enable Studio Access to API Services**:
+
+1. In the test place's Workspace properties, set the boolean attribute `RunPetKingdomsLeaseIntegrationTests = true`.
+2. Start a Studio server test and inspect Server Output for `PASS: lease exclusivity, owner renewal, stale-token protection, release, and reacquire`.
+3. When finished, remove the attribute or set it to false.
+
+Never enable this flag in the production universe. The scenario uses a randomly generated synthetic user key and must not be used against a real player's profile.
+
+## 4. Manual player journey
 
 After automated checks pass, test the complete flow with a dedicated test account:
 
