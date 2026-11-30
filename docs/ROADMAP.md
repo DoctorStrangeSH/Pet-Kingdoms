@@ -1593,3 +1593,13 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] Assert the resource wallet and building idempotency receipt remain part of the same durable profile snapshot after an ambiguous acknowledgement.
 - [ ] Execute `IslandStoreCrashRecoveryTests.server.lua` and `IslandStoreConcurrencyDataTests.server.lua` in Roblox Studio.
 - [ ] Run a live DataStore test with a controlled lost-ack scenario; the pure helper simulation does not establish Roblox DataStore service behavior or real server termination semantics.
+
+
+### Stage 1 — Placement replay after reconnect (2026-11-30)
+
+- [x] Extend the detached-profile replay test to reload the saved building, resource wallet and operation journal together, matching the production profile boundary.
+- [x] Assert replay returns the original placement receipt before any mutation and leaves all resource balances and the building count unchanged.
+- [x] Assert reusing the same request ID with changed placement data is rejected without changing the rejoined profile.
+- [x] Align the crash-recovery fixture action with the persisted journal schema (`place`).
+- [ ] Execute `IslandBuildingJournalDataTests.server.lua` and `IslandStoreCrashRecoveryTests.server.lua` in Roblox Studio.
+- [ ] Verify the actual RemoteFunction request path returns the persisted receipt after a real player reconnect, with no second resource charge or world model.
