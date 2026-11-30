@@ -75,6 +75,34 @@ local malformedRenew, malformedRenewCode = Lease.renew({
 expect("malformed expiry fails closed during renewal", malformedRenew == nil
 	and malformedRenewCode == "LEASE_LOST")
 
+local infiniteExpiryAcquire, infiniteExpiryAcquireCode = Lease.acquire({
+	token = "corrupt-server",
+	expiresAt = math.huge,
+	released = false,
+}, "server-B", now, ttl)
+expect("corrupt infinite expiry cannot lock a player out forever",
+	infiniteExpiryAcquire ~= nil and infiniteExpiryAcquireCode == "ACQUIRED")
+
+local infiniteExpiryRenew, infiniteExpiryRenewCode = Lease.renew({
+	token = "server-A",
+	expiresAt = math.huge,
+	released = false,
+}, "server-A", now, ttl)
+expect("infinite expiry is rejected during renewal",
+	infiniteExpiryRenew == nil and infiniteExpiryRenewCode == "LEASE_LOST")
+
+local nanAcquire, nanAcquireCode = Lease.acquire(nil, "server-A", 0 / 0, ttl)
+expect("NaN clock input is rejected", nanAcquire == nil
+	and nanAcquireCode == "INVALID_LEASE_REQUEST")
+
+local infiniteTtl, infiniteTtlCode = Lease.acquire(nil, "server-A", now, math.huge)
+expect("infinite lease duration is rejected", infiniteTtl == nil
+	and infiniteTtlCode == "INVALID_LEASE_REQUEST")
+
+local fractionalTtl, fractionalTtlCode = Lease.acquire(nil, "server-A", now, 1.5)
+expect("fractional lease duration is rejected", fractionalTtl == nil
+	and fractionalTtlCode == "INVALID_LEASE_REQUEST")
+
 local missingRelease, missingReleaseCode = Lease.release(nil, "server-A", now)
 expect("missing lease cannot be released by a token", missingRelease == nil
 	and missingReleaseCode == "LEASE_NOT_OWNED")
