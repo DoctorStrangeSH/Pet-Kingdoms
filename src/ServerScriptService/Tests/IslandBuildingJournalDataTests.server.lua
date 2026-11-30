@@ -47,6 +47,48 @@ expect("saved placement receipt replays after a fresh session reload",
 		and reloadedResult.instanceId == "building-1"
 		and reloadedResult.x == 2 and reloadedResult.z == 3)
 
+-- Reconstruct the full durable profile snapshot, not just the journal array.
+-- The production request path checks this receipt before charging resources or
+-- inserting a building, so a replay must return the receipt without mutating
+-- either collection after the new server has loaded the profile.
+local rejoinedProfile = {
+	resources = { wood = 17, stone = 9, gold = 4, gems = 2 },
+	buildings = {
+		{ instanceId = "building-1", catalogId = "pet_house", x = 2, z = 3, rotation = 0 },
+	},
+	buildingOperations = reloadedLedger,
+}
+local walletBeforeReplay = table.clone(rejoinedProfile.resources)
+local buildingCountBeforeReplay = #rejoinedProfile.buildings
+local profileReplay, profileReplayCode = Journal.find(
+	rejoinedProfile.buildingOperations,
+	"request-1",
+	"place|pet_house|2|3|0",
+	now,
+	1
+)
+expect("rejoined profile returns the original placement receipt before any mutation",
+	profileReplay ~= nil and profileReplayCode == "DUPLICATE"
+		and profileReplay.instanceId == rejoinedProfile.buildings[1].instanceId)
+expect("replaying a placement after rejoin does not charge resources or add a building",
+	rejoinedProfile.resources.wood == walletBeforeReplay.wood
+		and rejoinedProfile.resources.stone == walletBeforeReplay.stone
+		and rejoinedProfile.resources.gold == walletBeforeReplay.gold
+		and rejoinedProfile.resources.gems == walletBeforeReplay.gems
+		and #rejoinedProfile.buildings == buildingCountBeforeReplay)
+
+local conflictingProfileReplay, conflictingProfileCode = Journal.find(
+	rejoinedProfile.buildingOperations,
+	"request-1",
+	"place|stone_path|2|3|0",
+	now,
+	1
+)
+expect("rejoined profile rejects a reused request ID with changed placement data",
+	conflictingProfileReplay == nil and conflictingProfileCode == "REQUEST_ID_CONFLICT"
+		and #rejoinedProfile.buildings == buildingCountBeforeReplay
+		and rejoinedProfile.resources.wood == walletBeforeReplay.wood)
+
 local upgradeResult = {
 	ok = true,
 	code = "BUILDING_UPGRADED",
