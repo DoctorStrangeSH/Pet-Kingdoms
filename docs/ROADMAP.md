@@ -1627,7 +1627,7 @@ The 1.0 target is a complete, stable and enjoyable first release, not an endless
 ### Current construction-operation replay coverage
 
 - [x] Placement receipt replay after detached profile reload; verify no extra resource charge and no second building record.
-- [x] Upgrade receipt replay contract.
-- [x] Demolition receipt replay contract.
+- [x] Upgrade receipt replay contract, including detached receipt reload.
+- [x] Demolition receipt replay contract, including detached receipt reload.
 - [x] Move receipt replay after detached journal reload, including original destination/rotation and changed-destination conflict.
 - [ ] Execute the grouped building journal/crash-recovery Studio tests and verify the actual RemoteFunction retry path after a real reconnect.
