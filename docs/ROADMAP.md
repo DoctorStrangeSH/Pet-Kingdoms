@@ -1575,3 +1575,11 @@ Source PR: #40 (stacked on PR #39); visual Studio/device acceptance remains pend
 - [x] GitHub Actions run #879 passed pinned Rojo verification, full place build and Studio-ready artifact upload for the MemoryStore lease helper/tests.
 - [ ] Execute `IslandLeaseDataTests.server.lua` and `IslandStoreConcurrencyDataTests.server.lua` in Roblox Studio.
 - [ ] Run a live two-server takeover test with DataStore and MemoryStore enabled; pure transition tests and CI builds do not prove live service behavior.
+
+
+### Stage 1 — Malformed lease metadata hardening (2026-11-30)
+
+- [x] Reject NaN, infinite, negative and fractional lease clock/duration inputs before generating MemoryStore records.
+- [x] Treat a corrupt infinite expiry as malformed rather than allowing it to block another server forever; renewals still fail closed for malformed records.
+- [x] Add deterministic regression cases for infinite expiry, NaN clock input and invalid lease durations.
+- [ ] Execute `IslandLeaseDataTests.server.lua` in Roblox Studio.
